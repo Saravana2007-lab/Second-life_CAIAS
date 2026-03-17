@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Second Life</title>
+    <meta name="description" content="LEN — Life Emergency Network. One tap SOS for instant emergency response. Connect with verified helpers nearby.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <!-- ====================== BACKGROUND AMBIENT GLOW ====================== -->
+    <div class="ambient-bg"></div>
+
+    <!-- ====================== MOBILE APP CONTAINER ====================== -->
+    <div class="phone-frame" id="phone-frame">
+
+        <!-- ====================== STATUS BAR ====================== -->
+        <div class="status-bar">
+            <span class="time" id="status-time">9:41</span>
+            <div class="status-right">
+                <span class="signal">
+                    <svg width="14" height="10" viewBox="0 0 14 10" fill="none"><rect x="0" y="7" width="2" height="3" rx="0.5" fill="currentColor"/><rect x="3" y="5" width="2" height="5" rx="0.5" fill="currentColor"/><rect x="6" y="3" width="2" height="7" rx="0.5" fill="currentColor"/><rect x="9" y="1" width="2" height="9" rx="0.5" fill="currentColor"/><rect x="12" y="0" width="2" height="10" rx="0.5" fill="currentColor" opacity="0.3"/></svg>
+                </span>
+                <span class="network-label">5G</span>
+                <div class="battery">
+                    <div class="battery-level"></div>
+                    <div class="battery-nub"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====================== APP HEADER ====================== -->
+        <div class="app-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>
+                </div>
+                <span class="logo-text">LEN</span>
+            </div>
+            <div class="tagline">CALM IN CHAOS</div>
+            <div onclick="showScreen('profile-screen')" class="profile-pic" id="profile-btn" role="button" aria-label="Open profile">
+                <img src="https://i.pravatar.cc/100?img=11" alt="Profile photo">
+                <div class="profile-status-dot"></div>
+            </div>
+        </div>
+
+        <!-- ====================== MAIN CONTENT AREA ====================== -->
+        <div class="main-content" id="main-content">
+
+            <!-- ====================== HOME SCREEN ====================== -->
+            <div id="home-screen" class="screen active">
+                <div class="home-inner">
+                    <div class="helpers-online" id="helpers-badge">
+                        <div class="pulse-dot"></div>
+                        <span id="helpers-count">-</span> helpers online near you
+                    </div>
+
+                    <!-- Voice Detection Status -->
+                    <div class="mic-status-bar" id="mic-status" title="Voice detection initializing...">
+                        <div class="mic-dot" id="mic-dot"></div>
+                        <svg class="mic-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="1" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                        <span id="mic-label">Initializing...</span>
+                    </div>
+                    <div class="voice-transcript" id="voice-transcript"></div>
+
+                    <div class="sos-wrapper">
+                        <div class="sos-ring sos-ring-1"></div>
+                        <div class="sos-ring sos-ring-2"></div>
+                        <div class="sos-ring sos-ring-3"></div>
+                        <button onclick="triggerSOS()" class="sos-button" id="sos-btn" aria-label="Send SOS Emergency Alert">
+                            <div class="sos-text">
+                                <div class="sos-main" id="sos-label">SOS</div>
+                                <div class="sos-sub" id="sos-sublabel">HOLD FOR 3 SEC</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <p class="one-tap">One tap. Lives saved.</p>
+
+                    <div class="quick-actions" id="quick-actions">
+                        <button onclick="handleEmergencyType('medical')" class="quick-btn" id="btn-medical">
+                            <span class="quick-icon">🚑</span>
+                            <span class="quick-label">Medical</span>
+                        </button>
+                        <button onclick="handleEmergencyType('fire')" class="quick-btn" id="btn-fire">
+                            <span class="quick-icon">🔥</span>
+                            <span class="quick-label">Fire</span>
+                        </button>
+                        <button onclick="handleEmergencyType('accident')" class="quick-btn" id="btn-accident">
+                            <span class="quick-icon">🚗</span>
+                            <span class="quick-label">Accident</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Assistant Container -->
+                <div id="ai-container">
+                    <div id="ai-icon">🤖</div>
+                    <div id="ai-box">
+                        <div id="ai-header">
+                            Emergency AI Assistant
+                            <span onclick="toggleAI()">✖</span>
+                        </div>
+                        <div id="ai-chat"></div>
+                        <div id="ai-presets" class="ai-presets">
+                            <button onclick="askPreset('How do I perform CPR?')">CPR steps</button>
+                            <button onclick="askPreset('What to do for bleeding?')">Control bleeding</button>
+                            <button onclick="askPreset('How to help choking?')">Choking</button>
+                        </div>
+                        <div id="ai-controls">
+                            <input type="text" id="ai-input" placeholder="Ask for emergency help..." />
+                            <select id="ai-lang" style="border-radius:8px; padding:8px; margin-left:4px; background:#0f172a; color:white; border:1px solid #334155;">
+                                <option value="en">English</option>
+                                <option value="hi">हिन्दी</option>
+                                <option value="es">Español</option>
+                                <option value="fr">Français</option>
+                                <option value="bn">বাংলা</option>
+                            </select>
+                            <button onclick="askAI()">Send</button>
+                            <button onclick="startVoice()">🎤</button>
+                        </div>
+                        <div id="ai-video"></div>
+                    </div>
+                </div>
+
+                <!-- Floating Action Button -->
+                <div onclick="showScreen('map-screen')" class="fab" id="map-fab" role="button" aria-label="Open map">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+            </div>
+
+            <!-- ====================== ALERTS SCREEN ====================== -->
+            <div id="alerts-screen" class="screen">
+                <div class="screen-scroll">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="live-indicator"></span>
+                            LIVE ALERTS
+                        </div>
+                        <span class="alert-count-badge" id="alert-count">0 Active</span>
+                    </div>
+
+                    <div class="alert-card card" id="alert-main">
+                        <div style="padding: 20px; text-align: center; color: var(--text-secondary);">
+                            Loading alerts...
+                        </div>
+                    </div>
+
+                    <div class="section-divider" style="display: none;">
+                        <span>Previous alerts • 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================== MAP SCREEN ====================== -->
+            <div id="map-screen" class="screen">
+                <div class="map-area">
+                    <div id="real-map" style="width:100%; height:100%;"></div>
+
+                    <!-- Live tracking banner -->
+                    <div class="live-banner card" id="live-banner">
+                        <div class="live-content">
+                            <div>
+                                <div class="live-dot">
+                                    <span class="live-indicator"></span>
+                                    LIVE TRACKING
+                                </div>
+                                <div class="doctor-name" id="banner-helper-name">Select a helper</div>
+                                <div class="eta" id="banner-eta">--</div>
+                            </div>
+                            <button onclick="navigateToLocation()" class="btn-navigate touch-target" id="btn-navigate">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                                GO
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-bottom-bar">
+                    <button class="map-btn active" id="map-btn-spot">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                        My spot
+                    </button>
+                    <button onclick="showScreen('alerts-screen')" class="map-btn" id="map-btn-helpers">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                        Helpers
+                    </button>
+                </div>
+            </div>
+
+            <!-- ====================== PROFILE SCREEN ====================== -->
+            <div id="profile-screen" class="screen">
+                <div class="screen-scroll">
+                    <div class="profile-content">
+                        <div class="avatar-wrapper">
+                            <div class="avatar">
+                                <img src="https://i.pravatar.cc/200?img=11" alt="Profile photo">
+                            </div>
+                            <div class="verified-badge">✓</div>
+                        </div>
+                        <div class="name">Rahul Sharma</div>
+                        <div class="subtitle">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            Bengaluru • Verified Helper
+                        </div>
+
+                        <div class="stats-row">
+                            <div class="stat-item">
+                                <div class="stat-value" id="stat-rescues">12</div>
+                                <div class="stat-label">Rescues</div>
+                            </div>
+                            <div class="stat-divider"></div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="stat-response">3.2<small>min</small></div>
+                                <div class="stat-label">Avg Response</div>
+                            </div>
+                            <div class="stat-divider"></div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="stat-rating">4.9<small>★</small></div>
+                                <div class="stat-label">Rating</div>
+                            </div>
+                        </div>
+
+                        <div class="hero-points card" id="hero-card">
+                            <div class="hero-left">
+                                <div class="points-label">HERO POINTS</div>
+                                <div class="points" id="hero-points">1,840</div>
+                                <div class="level-tier" id="level-tier">Gold Responder</div>
+                                <div class="points-progress">
+                                    <div class="points-bar">
+                                        <div class="points-fill" style="width: 72%"></div>
+                                    </div>
+                                    <span class="points-next" id="points-next">160 pts to Level 6</span>
+                                </div>
+                            </div>
+                            <div class="level-badge" id="level-badge">
+                                <span class="level-number">5</span>
+                                <span class="level-text">LEVEL</span>
+                            </div>
+                        </div>
+
+                        <div class="medical-card card" id="medical-card">
+                            <div class="medical-header">
+                                <div class="medical-title">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                                    Medical ID
+                                </div>
+                                <span class="medical-share">Share in emergency</span>
+                            </div>
+                            <div class="medical-grid">
+                                <div class="medical-item">
+                                    <span class="med-label">Blood Type</span>
+                                    <span class="med-value blood-type">O+</span>
+                                </div>
+                                <div class="medical-item">
+                                    <span class="med-label">Allergies</span>
+                                    <span class="med-value">Penicillin, Nuts</span>
+                                </div>
+                                <div class="medical-item">
+                                    <span class="med-label">Emergency Contact</span>
+                                    <span class="med-value">Priya • +91 98765 43210</span>
+                                </div>
+                                <div class="medical-item">
+                                    <span class="med-label">Medications</span>
+                                    <span class="med-value">None</span>
+                                </div>
+                            </div>
+                            <div class="donor-row">
+                                <div class="blood-donor">🩸 Blood Donor</div>
+                                <button onclick="showQRCode()" class="qr-btn" id="btn-qr">
+                                    Show QR
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Premium Subscription -->
+                        <div class="subscription-card card">
+                            <div class="subscription-top">
+                                <div>
+                                    <div class="subscription-title">Premium Medical Connect</div>
+                                    <div class="subscription-sub">Talk to doctors directly and extend your assistance radius.</div>
+                                </div>
+                                <span class="subscription-badge">New</span>
+                            </div>
+                            <ul class="subscription-features">
+                                <li>🩺 24/7 doctor chat support</li>
+                                <li>📍 Get help beyond 5 km radius</li>
+                                <li>⚡ Priority incident alerts</li>
+                            </ul>
+                            <button onclick="buySubscription()" class="subscription-btn">Unlock Now - ₹299/month</button>
+                        </div>
+
+                        <!-- Edit Profile Button -->
+                        <button onclick="showEditProfileModal()" class="edit-profile-btn" id="btn-edit" style="width: 100%; margin-top: 16px; padding: 14px; background: rgba(59, 130, 246, 0.1); border: 1.5px solid rgba(59, 130, 246, 0.3); border-radius: 14px; color: #3B82F6; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px;" onmouseover="this.style.background='rgba(59,130,246,0.2)'" onmouseout="this.style.background='rgba(59,130,246,0.1)'">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            Edit Profile
+                        </button>
+
+                        <!-- Logout Button -->
+                        <button onclick="logout()" class="logout-btn" id="btn-logout" style="width: 100%; margin-top: 20px; padding: 14px; background: rgba(239, 68, 68, 0.08); border: 1.5px solid rgba(239, 68, 68, 0.2); border-radius: 14px; color: #EF4444; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px;" onmouseover="this.style.background='rgba(239,68,68,0.15)'" onmouseout="this.style.background='rgba(239,68,68,0.08)'">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            Sign Out
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====================== BOTTOM NAVIGATION ====================== -->
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
+            <button onclick="showScreen('home-screen')" class="nav-item active" id="nav-home" aria-label="Home">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </button>
+            <button onclick="showScreen('alerts-screen')" class="nav-item" id="nav-alerts" aria-label="Alerts">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                <span>Alerts</span>
+                <div class="nav-badge" id="nav-alert-badge">2</div>
+            </button>
+            <button onclick="showScreen('map-screen')" class="nav-item" id="nav-map" aria-label="Map">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                <span>Map</span>
+            </button>
+            <button onclick="showScreen('profile-screen')" class="nav-item" id="nav-profile" aria-label="Profile">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Me</span>
+            </button>
+        </nav>
+
+        <!-- ====================== MODALS & OVERLAYS ====================== -->
+
+        <!-- Edit Profile Modal -->
+        <div id="edit-profile-modal" class="edit-profile-modal hidden" onclick="closeEditProfileModal(event)">
+            <div class="edit-profile-card" onclick="event.stopPropagation()">
+                <div class="edit-header">
+                    <h2>Edit Profile</h2>
+                    <button onclick="closeEditProfileModal()" class="close-btn">✕</button>
+                </div>
+                <div class="edit-form">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="edit-fullname" placeholder="Your full name">
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="edit-city" placeholder="Your city">
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Type</label>
+                        <input type="text" id="edit-blood" placeholder="e.g., O+, A-, B+">
+                    </div>
+                    <div class="form-group">
+                        <label>Allergies</label>
+                        <input type="text" id="edit-allergies" placeholder="e.g., Penicillin, Nuts">
+                    </div>
+                    <div class="form-group">
+                        <label>Emergency Contact Name</label>
+                        <input type="text" id="edit-ec-name" placeholder="Contact person name">
+                    </div>
+                    <div class="form-group">
+                        <label>Emergency Contact Phone</label>
+                        <input type="tel" id="edit-ec-phone" placeholder="e.g., +91 12345 67890">
+                    </div>
+                    <div class="form-group">
+                        <label>Medications</label>
+                        <input type="text" id="edit-medications" placeholder="Current medications">
+                    </div>
+                    <div class="form-group checkbox">
+                        <label>
+                            <input type="checkbox" id="edit-blood-donor"> Blood Donor
+                        </label>
+                    </div>
+                </div>
+                <div class="edit-buttons">
+                    <button onclick="closeEditProfileModal()" class="btn-cancel">Cancel</button>
+                    <button onclick="saveProfileChanges()" class="btn-save">Save Changes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Detection Popup -->
+        <div id="ai-popup" class="ai-popup hidden" onclick="closeAIPopup(event)">
+            <div class="ai-card" onclick="event.stopPropagation()">
+                <div class="ai-icon-row">
+                    <div class="ai-icon-circle">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                    </div>
+                </div>
+                <div class="ai-title">AI FALL DETECTION</div>
+                <div class="ai-message">Possible fall detected at your location</div>
+                <div class="ai-question">Would you like to trigger an SOS alert?</div>
+                <div class="ai-buttons">
+                    <button onclick="triggerSOS(); closeAIPopup()" class="btn-accept ai-accept" id="btn-ai-sos">YES, SEND SOS</button>
+                    <button onclick="closeAIPopup()" class="btn-neutral ai-dismiss" id="btn-ai-dismiss">I'M FINE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Helper Detail Modal -->
+        <div id="helper-modal" class="helper-modal hidden" onclick="closeHelperModal(event)">
+            <div class="helper-card" onclick="event.stopPropagation()">
+                <div class="helper-avatar-big">👨‍⚕️</div>
+                <div class="helper-name" id="helper-name">Dr. Arjun Patel</div>
+                <div class="helper-specialty" id="helper-specialty">Cardiologist</div>
+                <div class="helper-distance" id="helper-distance">0.8 km away</div>
+                <div class="helper-stats">
+                    <div><strong>4.9 ★</strong><br><small>Rating</small></div>
+                    <div><strong>127</strong><br><small>Rescues</small></div>
+                    <div><strong>2min</strong><br><small>Avg ETA</small></div>
+                </div>
+                <button onclick="requestHelper()" class="btn-accept touch-target helper-request" id="btn-request-helper">REQUEST HELP</button>
+            </div>
+        </div>
+
+        <!-- QR Code Modal -->
+        <div id="qr-modal" class="qr-modal hidden" onclick="closeQRModal(event)">
+            <div class="qr-card" onclick="event.stopPropagation()">
+                <div class="qr-title">Medical ID QR Code</div>
+                <div class="qr-code" id="qr-display">
+                    <!-- Simple QR-like pattern -->
+                    <svg width="180" height="180" viewBox="0 0 180 180">
+                        <rect width="180" height="180" fill="white" rx="8"/>
+                        <g fill="#1a1a2e">
+                            <rect x="10" y="10" width="50" height="50" rx="4"/>
+                            <rect x="120" y="10" width="50" height="50" rx="4"/>
+                            <rect x="10" y="120" width="50" height="50" rx="4"/>
+                            <rect x="18" y="18" width="34" height="34" rx="2" fill="white"/>
+                            <rect x="128" y="18" width="34" height="34" rx="2" fill="white"/>
+                            <rect x="18" y="128" width="34" height="34" rx="2" fill="white"/>
+                            <rect x="26" y="26" width="18" height="18" rx="1"/>
+                            <rect x="136" y="26" width="18" height="18" rx="1"/>
+                            <rect x="26" y="136" width="18" height="18" rx="1"/>
+                            <rect x="70" y="10" width="10" height="10"/>
+                            <rect x="90" y="10" width="10" height="10"/>
+                            <rect x="70" y="30" width="10" height="10"/>
+                            <rect x="90" y="30" width="10" height="10"/>
+                            <rect x="80" y="20" width="10" height="10"/>
+                            <rect x="70" y="70" width="10" height="10"/>
+                            <rect x="80" y="80" width="10" height="10"/>
+                            <rect x="90" y="70" width="10" height="10"/>
+                            <rect x="100" y="80" width="10" height="10"/>
+                            <rect x="70" y="90" width="10" height="10"/>
+                            <rect x="90" y="90" width="10" height="10"/>
+                            <rect x="10" y="70" width="10" height="10"/>
+                            <rect x="30" y="70" width="10" height="10"/>
+                            <rect x="10" y="90" width="10" height="10"/>
+                            <rect x="20" y="80" width="10" height="10"/>
+                            <rect x="40" y="80" width="10" height="10"/>
+                            <rect x="50" y="90" width="10" height="10"/>
+                            <rect x="120" y="70" width="10" height="10"/>
+                            <rect x="140" y="70" width="10" height="10"/>
+                            <rect x="130" y="80" width="10" height="10"/>
+                            <rect x="150" y="80" width="10" height="10"/>
+                            <rect x="160" y="90" width="10" height="10"/>
+                            <rect x="120" y="120" width="10" height="10"/>
+                            <rect x="140" y="120" width="10" height="10"/>
+                            <rect x="120" y="140" width="10" height="10"/>
+                            <rect x="140" y="140" width="10" height="10"/>
+                            <rect x="160" y="120" width="10" height="10"/>
+                            <rect x="160" y="140" width="10" height="10"/>
+                            <rect x="130" y="130" width="10" height="10"/>
+                            <rect x="150" y="150" width="10" height="10"/>
+                            <rect x="130" y="160" width="10" height="10"/>
+                            <rect x="160" y="160" width="10" height="10"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="qr-subtitle">Scan to access emergency medical info</div>
+                <button onclick="closeQRModal()" class="btn-neutral qr-close" id="btn-close-qr">Close</button>
+            </div>
+        </div>
+
+        <!-- Verification Call Screen -->
+        <div id="call-screen" class="call-screen hidden">
+            <div class="call-backdrop"></div>
+            <div class="call-content">
+                <div class="call-status-label">VERIFICATION CALL</div>
+                <div class="call-avatar-area">
+                    <div class="call-ring call-ring-1"></div>
+                    <div class="call-ring call-ring-2"></div>
+                    <div class="call-ring call-ring-3"></div>
+                    <div class="call-avatar-circle">
+                        <span id="call-icon">🎧</span>
+                    </div>
+                </div>
+                <div class="call-info">
+                    <div class="call-caller-name" id="call-name">Emergency Operator</div>
+                    <div class="call-caller-role" id="call-role">Control Room</div>
+                    <div class="call-timer" id="call-timer">Incoming verification call...</div>
+                </div>
+                <div class="call-question">Are you experiencing a real emergency?</div>
+                <div class="call-actions">
+                    <button onclick="answerCall(true)" class="call-btn call-btn-emergency" id="call-btn-yes">
+                        <div class="call-btn-icon">🚨</div>
+                        <div class="call-btn-text">
+                            <strong>REAL EMERGENCY</strong>
+                            <small>Dispatch help now</small>
+                        </div>
+                    </button>
+                    <button onclick="answerCall(false)" class="call-btn call-btn-false" id="call-btn-no">
+                        <div class="call-btn-icon">✋</div>
+                        <div class="call-btn-text">
+                            <strong>FALSE ALARM</strong>
+                            <small>Cancel SOS</small>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast hidden">
+            <div class="toast-icon" id="toast-icon">✓</div>
+            <span id="toast-text"></span>
+        </div>
+    </div>
+
+    <!-- ====================== FIREBASE SDKs ====================== -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+    <!-- ====================== AUTH GUARD + PROFILE LOADER (Firebase) ====================== -->
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyDgOkLCH893MtzSlkCdPNj05xBKF0I3Kw0",
+            authDomain: "job-1234-dcb70.firebaseapp.com",
+            projectId: "job-1234-dcb70",
+            storageBucket: "job-1234-dcb70.firebasestorage.app",
+            messagingSenderId: "809139267098",
+            appId: "1:809139267098:web:6dbdfdddca41499df813a3",
+            measurementId: "G-XZE75Q1K91"
+        };
+        firebase.initializeApp(firebaseConfig);
+
+        // Expose globally so script.js can use them
+        window.fbAuth = firebase.auth();
+        window.fbDb = firebase.firestore();
+        window.currentUser = null;
+        window.userProfile = null;
+
+        // Auth Guard — redirect to login if not authenticated
+        window.fbAuth.onAuthStateChanged(async (user) => {
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            window.currentUser = user;
+            console.log('Dashboard: User authenticated:', user.email);
+
+            // Load user profile from Firestore
+            try {
+                const doc = await window.fbDb.collection('users').doc(user.uid).get();
+                if (doc.exists) {
+                    window.userProfile = doc.data();
+                    populateProfile(window.userProfile, user);
+                } else {
+                    // Create basic profile if missing (e.g. Google login with no profile)
+                    const basicProfile = {
+                        fullName: user.displayName || 'User',
+                        firstName: user.displayName?.split(' ')[0] || 'User',
+                        email: user.email,
+                        heroPoints: 0,
+                        level: 1,
+                        rescueCount: 0,
+                        rating: 5.0,
+                        avgResponseTime: 0,
+                        city: '',
+                        bloodType: '',
+                        allergies: 'None',
+                        medications: 'None',
+                        medicalConditions: 'None',
+                        emergencyContact: { name: '', phone: '', relationship: '' },
+                        preferences: { bloodDonor: false, registeredHelper: false, organDonor: false },
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    await window.fbDb.collection('users').doc(user.uid).set(basicProfile);
+                    window.userProfile = basicProfile;
+                    populateProfile(basicProfile, user);
+                }
+                
+                // Set up real-time listener for profile updates
+                setupProfileListener(user.uid);
+            } catch (err) {
+                console.error('Error loading profile:', err);
+            }
+        });
+
+        // Helper: calculate level from points
+        function getLevelFromPoints(points) {
+            if (points < 100) return 1;
+            if (points < 300) return 2;
+            if (points < 600) return 3;
+            if (points < 1000) return 4;
+            if (points < 1500) return 5;
+            if (points < 2200) return 6;
+            if (points < 3000) return 7;
+            if (points < 4000) return 8;
+            if (points < 5500) return 9;
+            return 10;
+        }
+
+        function getPointsForNextLevel(level) {
+            const thresholds = [100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 99999];
+            return thresholds[Math.min(level - 1, 9)];
+        }
+
+        function getPointsForCurrentLevel(level) {
+            const thresholds = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500];
+            return thresholds[Math.min(level - 1, 9)];
+        }
+
+        // Real-time listener for profile updates
+        function setupProfileListener(uid) {
+            if (!window.fbDb) return;
+            window.fbDb.collection('users').doc(uid).onSnapshot((doc) => {
+                if (doc.exists) {
+                    window.userProfile = doc.data();
+                    // Update profile display in real-time
+                    populateProfile(window.userProfile, window.currentUser);
+                }
+            }, (err) => {
+                console.error('Error listening to profile updates:', err);
+            });
+        }
+
+        // Populate profile screen with REAL user data
+        function populateProfile(profile, user) {
+            const fullName = profile.fullName || user.displayName || 'User';
+            const firstName = profile.firstName || fullName.split(' ')[0];
+            const points = profile.heroPoints || 0;
+            const level = getLevelFromPoints(points);
+            const nextLevelPts = getPointsForNextLevel(level);
+            const currLevelPts = getPointsForCurrentLevel(level);
+            const ptsInLevel = points - currLevelPts;
+            const ptsNeeded = nextLevelPts - currLevelPts;
+            const progressPct = Math.min((ptsInLevel / ptsNeeded) * 100, 100);
+            const ptsToGo = nextLevelPts - points;
+
+            const tier = points < 100 ? 'Bronze Responder' :
+                         points < 300 ? 'Silver Responder' :
+                         points < 600 ? 'Gold Responder' :
+                         points < 1500 ? 'Platinum Responder' :
+                         'Diamond Responder';
+
+            // Name
+            const nameEl = document.querySelector('.name');
+            if (nameEl) nameEl.textContent = fullName;
+
+            // Subtitle
+            const subtitleEl = document.querySelector('.subtitle');
+            if (subtitleEl) {
+                const city = profile.city || 'Unknown';
+                const role = profile.preferences?.registeredHelper ? 'Verified Helper' : 'Member';
+                subtitleEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg> ${city} • ${role}`;
+            }
+
+            const tierEl = document.getElementById('level-tier');
+            if (tierEl) {
+                tierEl.textContent = tier;
+                tierEl.style.background = points >= 1500 ? '#eef2ff' : '#f8fafc';
+                tierEl.style.color = points >= 1500 ? '#4f46e5' : '#1d4ed8';
+            }
+
+            const heroPointsEl = document.getElementById('hero-points');
+            if (heroPointsEl) heroPointsEl.textContent = points.toLocaleString();
+
+            const levelBadge = document.getElementById('level-badge');
+            if (levelBadge) {
+                levelBadge.querySelector('.level-number').textContent = level;
+            }
+
+            const pointsNextEl = document.getElementById('points-next');
+            if (pointsNextEl) {
+                pointsNextEl.textContent = ptsToGo > 0 ? `${ptsToGo} pts to Level ${level + 1}` : 'Max level reached';
+            }
+
+            const pointsFill = document.querySelector('.points-fill');
+            if (pointsFill) pointsFill.style.width = `${Math.min((ptsInLevel / ptsNeeded) * 100, 100)}%`;
+
+            // Profile photos — use user photo, or generate initials (REAL FROM FIREBASE AUTH)
+            const photoURL = user.photoURL || '';
+            const allPics = document.querySelectorAll('.profile-pic img, .avatar img');
+            
+            function generateInitialsAvatar(fullName) {
+                const initials = fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                const canvas = document.createElement('canvas');
+                canvas.width = 200; canvas.height = 200;
+                const ctx = canvas.getContext('2d');
+                // Gradient background
+                const grad = ctx.createLinearGradient(0, 0, 200, 200);
+                grad.addColorStop(0, '#3B82F6');
+                grad.addColorStop(1, '#8B5CF6');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 200, 200);
+                // Text
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 80px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(initials, 100, 105);
+                return canvas.toDataURL();
+            }
+            
+            allPics.forEach(img => {
+                if (photoURL) {
+                    img.src = photoURL;
+                    img.onerror = function() {
+                        // Fallback to initials if photo fails to load
+                        img.src = generateInitialsAvatar(fullName);
+                    };
+                } else {
+                    // Generate initials avatar
+                    img.src = generateInitialsAvatar(fullName);
+                }
+            });
+
+            // Hero points (REAL)
+            const pointsEl = document.getElementById('hero-points');
+            if (pointsEl) pointsEl.textContent = points.toLocaleString();
+
+            // Level (calculated from points)
+            const levelEl = document.querySelector('.level-number');
+            if (levelEl) levelEl.textContent = level;
+
+            // Points progress bar
+            const fillEl = document.querySelector('.points-fill');
+            if (fillEl) fillEl.style.width = progressPct + '%';
+            const nextEl = document.querySelector('.points-next');
+            if (nextEl) nextEl.textContent = `${ptsToGo} pts to Level ${level + 1}`;
+
+            // Stats (REAL from Firestore)
+            const rescuesEl = document.getElementById('stat-rescues');
+            if (rescuesEl) rescuesEl.textContent = profile.rescueCount || 0;
+
+            const responseEl = document.getElementById('stat-response');
+            if (responseEl) {
+                const avg = profile.avgResponseTime || 0;
+                responseEl.innerHTML = avg > 0 ? `${avg.toFixed(1)}<small>min</small>` : `--<small>min</small>`;
+            }
+
+            const ratingEl = document.getElementById('stat-rating');
+            if (ratingEl) ratingEl.innerHTML = `${(profile.rating || 5.0).toFixed(1)}<small>★</small>`;
+
+            // Medical card
+            const medGrid = document.querySelector('.medical-grid');
+            if (medGrid) {
+                const blood = profile.bloodType || 'Not set';
+                const allergies = profile.allergies || 'None';
+                const ecName = profile.emergencyContact?.name || 'Not set';
+                const ecPhone = profile.emergencyContact?.phone || '';
+                const meds = profile.medications || 'None';
+                medGrid.innerHTML = `
+                    <div class="medical-item">
+                        <span class="med-label">Blood Type</span>
+                        <span class="med-value blood-type">${blood}</span>
+                    </div>
+                    <div class="medical-item">
+                        <span class="med-label">Allergies</span>
+                        <span class="med-value">${allergies}</span>
+                    </div>
+                    <div class="medical-item">
+                        <span class="med-label">Emergency Contact</span>
+                        <span class="med-value">${ecName}${ecPhone ? ' • ' + ecPhone : ''}</span>
+                    </div>
+                    <div class="medical-item">
+                        <span class="med-label">Medications</span>
+                        <span class="med-value">${meds}</span>
+                    </div>
+                `;
+            }
+
+            // Donor badge
+            const donorEl = document.querySelector('.blood-donor');
+            if (donorEl) {
+                donorEl.textContent = profile.preferences?.bloodDonor ? '🩸 Blood Donor ✓' : '🩸 Not a donor';
+            }
+
+            // Store firstName globally for toasts
+            window.userFirstName = firstName;
+        }
+
+        // ---- Edit Profile Functions ----
+        function showEditProfileModal() {
+            const profile = window.userProfile;
+            if (!profile) return;
+
+            // Populate form with current data
+            document.getElementById('edit-fullname').value = profile.fullName || '';
+            document.getElementById('edit-city').value = profile.city || '';
+            document.getElementById('edit-blood').value = profile.bloodType || '';
+            document.getElementById('edit-allergies').value = profile.allergies || '';
+            document.getElementById('edit-ec-name').value = profile.emergencyContact?.name || '';
+            document.getElementById('edit-ec-phone').value = profile.emergencyContact?.phone || '';
+            document.getElementById('edit-medications').value = profile.medications || '';
+            document.getElementById('edit-blood-donor').checked = profile.preferences?.bloodDonor || false;
+
+            // Show modal
+            const modal = document.getElementById('edit-profile-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeEditProfileModal(event) {
+            if (event && event.target.id !== 'edit-profile-modal') return;
+            const modal = document.getElementById('edit-profile-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function saveProfileChanges() {
+            if (!window.fbAuth.currentUser) return;
+
+            const updates = {
+                fullName: document.getElementById('edit-fullname').value,
+                city: document.getElementById('edit-city').value,
+                bloodType: document.getElementById('edit-blood').value,
+                allergies: document.getElementById('edit-allergies').value,
+                medications: document.getElementById('edit-medications').value,
+                emergencyContact: {
+                    name: document.getElementById('edit-ec-name').value,
+                    phone: document.getElementById('edit-ec-phone').value
+                },
+                preferences: {
+                    bloodDonor: document.getElementById('edit-blood-donor').checked,
+                    registeredHelper: window.userProfile?.preferences?.registeredHelper || false,
+                    organDonor: window.userProfile?.preferences?.organDonor || false
+                },
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            window.fbDb.collection('users').doc(window.fbAuth.currentUser.uid).update(updates)
+                .then(() => {
+                    // Update local cache
+                    window.userProfile = { ...window.userProfile, ...updates };
+                    // Refresh profile display
+                    populateProfile(window.userProfile, window.currentUser);
+                    // Close modal
+                    closeEditProfileModal();
+                    // Show success toast
+                    alert('Profile updated successfully!');
+                })
+                .catch((err) => {
+                    console.error('Error updating profile:', err);
+                    alert('Error updating profile. Please try again.');
+                });
+        }
+
+        // Logout
+        function logout() {
+            window.fbAuth.signOut().then(() => {
+                window.location.href = 'index.html';
+            });
+        }
+    </script>
+
+    <!-- ====================== APP LOGIC (script.js) ====================== -->
+    <script src="script.js"></script>
+  
+    <!-- ====================== LEAFLET MAP LIBRARY ====================== -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</body>
+</html>

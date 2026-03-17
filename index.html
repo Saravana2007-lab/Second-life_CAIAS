@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Second Life • Sign In</title>
+    <meta name="description" content="Second Life — Emergency Response Network. Sign in or create an account to connect with verified helpers.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ========================================
+           AUTH PAGE STYLES
+           ======================================== */
+        :root {
+            --red: #EF4444;
+            --red-glow: rgba(239, 68, 68, 0.4);
+            --blue: #3B82F6;
+            --blue-glow: rgba(59, 130, 246, 0.3);
+            --blue-dark: #2563EB;
+            --green: #22C55E;
+            --green-glow: rgba(34, 197, 94, 0.3);
+            --amber: #F59E0B;
+
+            --bg-primary: #0a0a0f;
+            --bg-card: rgba(22, 22, 35, 0.8);
+            --bg-elevated: rgba(30, 30, 48, 0.9);
+            --bg-input: rgba(255, 255, 255, 0.04);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-medium: rgba(255, 255, 255, 0.1);
+            --border-focus: rgba(59, 130, 246, 0.5);
+
+            --text-primary: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --radius-full: 9999px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Ambient background */
+        .ambient {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 10%, rgba(239, 68, 68, 0.07), transparent),
+                radial-gradient(ellipse 500px 500px at 80% 90%, rgba(59, 130, 246, 0.06), transparent),
+                radial-gradient(ellipse 300px 300px at 50% 50%, rgba(34, 197, 94, 0.03), transparent);
+        }
+
+        /* Phone frame */
+        .phone-frame {
+            width: 400px;
+            max-height: 95vh;
+            background: var(--bg-primary);
+            border-radius: 48px;
+            border: 3px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 25px 60px -12px rgba(0,0,0,0.8);
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Status bar */
+        .status-bar {
+            height: 48px; background: rgba(0,0,0,0.6); backdrop-filter: blur(20px);
+            display: flex; align-items: flex-end; justify-content: space-between;
+            padding: 0 28px 8px; font-size: 11px; color: rgba(255,255,255,0.7); flex-shrink: 0;
+        }
+        .time { font-weight: 600; color: white; font-size: 14px; }
+        .status-right { display: flex; gap: 6px; align-items: center; font-size: 11px; font-weight: 600; color: white; }
+
+        /* Main scrollable area */
+        .auth-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 24px 40px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .auth-scroll::-webkit-scrollbar { width: 0; }
+
+        /* Logo section */
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 28px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .logo-mark {
+            width: 56px; height: 56px; margin: 0 auto 14px;
+            background: linear-gradient(135deg, var(--red) 0%, #F87171 100%);
+            border-radius: 18px; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 24px rgba(239, 68, 68, 0.3);
+        }
+
+        .auth-logo h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
+        }
+        .auth-logo p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+        /* Tab switcher */
+        .auth-tabs {
+            display: flex; gap: 4px; padding: 4px;
+            background: rgba(255,255,255,0.04); border-radius: var(--radius-full);
+            margin-bottom: 24px;
+        }
+        .auth-tab {
+            flex: 1; padding: 10px; border: none; background: none; cursor: pointer;
+            font-family: inherit; font-size: 13px; font-weight: 600;
+            color: var(--text-muted); border-radius: var(--radius-full);
+            transition: all 0.3s ease;
+        }
+        .auth-tab.active {
+            background: var(--blue); color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .auth-tab:hover:not(.active) { color: var(--text-secondary); }
+
+        /* Form panels */
+        .auth-panel { display: none; animation: fadeIn 0.3s ease; }
+        .auth-panel.active { display: block; }
+
+        /* Form elements */
+        .form-section {
+            margin-bottom: 20px;
+        }
+        .form-section-title {
+            font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+            color: var(--text-muted); margin-bottom: 14px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .form-section-title::after {
+            content: ''; flex: 1; height: 1px; background: var(--border-subtle);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-label {
+            display: block; font-size: 12px; font-weight: 500;
+            color: var(--text-secondary); margin-bottom: 6px;
+        }
+        .form-label .required { color: var(--red); margin-left: 2px; }
+
+        .form-input {
+            width: 100%; padding: 12px 16px; background: var(--bg-input);
+            border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md);
+            color: var(--text-primary); font-family: inherit; font-size: 14px;
+            transition: all 0.2s ease; outline: none;
+        }
+        .form-input::placeholder { color: var(--text-muted); }
+        .form-input:focus {
+            border-color: var(--border-focus);
+            background: rgba(59, 130, 246, 0.04);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .form-input.error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* Select dropdown */
+        .form-select {
+            width: 100%; padding: 12px 16px; background: var(--bg-input);
+            border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md);
+            color: var(--text-primary); font-family: inherit; font-size: 14px;
+            transition: all 0.2s ease; outline: none; cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+        }
+        .form-select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .form-select option { background: #1a1a2e; color: white; }
+
+        /* Toggle */
+        .form-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; background: var(--bg-input);
+            border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+            margin-bottom: 10px;
+        }
+        .toggle-label { font-size: 13px; color: var(--text-primary); }
+        .toggle-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .toggle-switch {
+            width: 44px; height: 24px; background: rgba(255,255,255,0.1);
+            border-radius: 12px; position: relative; cursor: pointer;
+            transition: background 0.3s ease; flex-shrink: 0;
+        }
+        .toggle-switch::after {
+            content: ''; position: absolute; top: 2px; left: 2px;
+            width: 20px; height: 20px; background: white; border-radius: 50%;
+            transition: transform 0.3s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .toggle-switch.active { background: var(--green); }
+        .toggle-switch.active::after { transform: translateX(20px); }
+
+        /* Password strength */
+        .password-strength {
+            display: flex; gap: 4px; margin-top: 6px;
+        }
+        .strength-bar {
+            flex: 1; height: 3px; border-radius: 2px;
+            background: rgba(255,255,255,0.06); transition: background 0.3s ease;
+        }
+        .strength-bar.weak { background: var(--red); }
+        .strength-bar.medium { background: var(--amber); }
+        .strength-bar.strong { background: var(--green); }
+        .strength-text { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+        /* Submit button */
+        .auth-submit {
+            width: 100%; padding: 14px; border: none; cursor: pointer;
+            background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+            color: white; font-family: inherit; font-size: 15px; font-weight: 600;
+            border-radius: var(--radius-md); letter-spacing: 0.5px;
+            transition: all 0.3s ease; margin-top: 8px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .auth-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 25px rgba(59, 130, 246, 0.4);
+        }
+        .auth-submit:active { transform: scale(0.98); }
+        .auth-submit:disabled {
+            opacity: 0.5; cursor: not-allowed; transform: none;
+            box-shadow: none;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3);
+            border-top: 2px solid white; border-radius: 50%;
+            animation: spin 0.8s linear infinite; display: none;
+        }
+        .auth-submit.loading .spinner { display: block; }
+        .auth-submit.loading .btn-text { display: none; }
+
+        /* Google sign in */
+        .auth-divider {
+            display: flex; align-items: center; gap: 12px;
+            margin: 20px 0; color: var(--text-muted); font-size: 12px;
+        }
+        .auth-divider::before, .auth-divider::after {
+            content: ''; flex: 1; height: 1px; background: var(--border-subtle);
+        }
+
+        .google-btn {
+            width: 100%; padding: 12px; border: 1.5px solid var(--border-medium);
+            background: rgba(255,255,255,0.04); border-radius: var(--radius-md);
+            color: var(--text-primary); font-family: inherit; font-size: 14px;
+            font-weight: 500; cursor: pointer; transition: all 0.3s ease;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .google-btn:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .google-btn svg { width: 18px; height: 18px; }
+
+        /* Error message */
+        .auth-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--red); font-size: 12px; padding: 10px 14px;
+            border-radius: var(--radius-sm); margin-bottom: 14px;
+            display: none; animation: fadeIn 0.3s ease;
+        }
+        .auth-error.show { display: flex; align-items: center; gap: 8px; }
+
+        /* Footer link */
+        .auth-footer {
+            text-align: center; font-size: 12px;
+            color: var(--text-muted); margin-top: 20px;
+        }
+        .auth-footer a {
+            color: var(--blue); text-decoration: none; font-weight: 600;
+            cursor: pointer;
+        }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        /* Terms */
+        .auth-terms {
+            text-align: center; font-size: 10px;
+            color: var(--text-muted); margin-top: 16px; line-height: 1.5;
+        }
+        .auth-terms a { color: var(--text-secondary); text-decoration: underline; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .shake { animation: shake 0.4s ease; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-elevated); color: white; padding: 12px 22px;
+            border-radius: var(--radius-full); box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            z-index: 10000; font-size: 13px; font-weight: 500;
+            border: 1px solid var(--border-medium);
+            animation: toastIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: none;
+        }
+        .toast.show { display: flex; align-items: center; gap: 8px; }
+        @keyframes toastIn {
+            from { transform: translateX(-50%) translateY(20px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 440px) {
+            .phone-frame { width: 100vw; max-height: 100vh; border-radius: 0; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient"></div>
+
+    <div class="phone-frame">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span class="time" id="clock">10:41</span>
+            <div class="status-right">5G &nbsp; 92%</div>
+        </div>
+
+        <div class="auth-scroll">
+            <!-- Logo -->
+            <div class="auth-logo">
+                <div class="logo-mark">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg>
+                </div>
+                <h1>Second Life</h1>
+                <p>Emergency Response Network</p>
+            </div>
+
+            <!-- Tab Switcher -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+                <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create Account</button>
+            </div>
+
+            <!-- Error Message -->
+            <div class="auth-error" id="auth-error">
+                <span>⚠️</span>
+                <span id="error-text">Something went wrong</span>
+            </div>
+
+            <!-- ============ LOGIN PANEL ============ -->
+            <div class="auth-panel active" id="panel-login">
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label">Email Address<span class="required">*</span></label>
+                        <input type="email" class="form-input" id="login-email" placeholder="you@example.com" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password<span class="required">*</span></label>
+                        <input type="password" class="form-input" id="login-password" placeholder="Enter your password" required autocomplete="current-password">
+                    </div>
+                    <div style="text-align: right; margin-bottom: 16px;">
+                        <a onclick="handleForgotPassword()" style="color: var(--blue); font-size: 12px; cursor: pointer; text-decoration: none;">Forgot password?</a>
+                    </div>
+                    <button type="submit" class="auth-submit" id="login-btn">
+                        <div class="spinner"></div>
+                        <span class="btn-text">Sign In</span>
+                    </button>
+                </form>
+
+                <div class="auth-divider">or continue with</div>
+
+                <button class="google-btn" onclick="handleGoogleSignIn()" id="google-login-btn">
+                    <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    Continue with Google
+                </button>
+
+                <div class="auth-footer">
+                    Don't have an account? <a onclick="switchTab('signup')">Create one now</a>
+                </div>
+            </div>
+
+            <!-- ============ SIGNUP PANEL ============ -->
+            <div class="auth-panel" id="panel-signup">
+                <form id="signup-form" onsubmit="handleSignup(event)">
+
+                    <!-- PERSONAL INFO -->
+                    <div class="form-section">
+                        <div class="form-section-title">PERSONAL INFORMATION</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">First Name<span class="required">*</span></label>
+                                <input type="text" class="form-input" id="signup-fname" placeholder="Rahul" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Last Name<span class="required">*</span></label>
+                                <input type="text" class="form-input" id="signup-lname" placeholder="Sharma">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email Address<span class="required">*</span></label>
+                            <input type="email" class="form-input" id="signup-email" placeholder="you@example.com" required autocomplete="email">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone Number<span class="required">*</span></label>
+                            <input type="tel" class="form-input" id="signup-phone" placeholder="+91 98765 43210" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Age<span class="required">*</span></label>
+                                <input type="number" class="form-input" id="signup-age" placeholder="25" min="1" max="120" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" id="signup-gender">
+                                    <option value="">Select</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                    <option value="other">Other</option>
+                                    <option value="prefer-not">Prefer not to say</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">City / Location<span class="required">*</span></label>
+                            <input type="text" class="form-input" id="signup-city" placeholder="Bengaluru" required>
+                        </div>
+                    </div>
+
+                    <!-- MEDICAL INFO -->
+                    <div class="form-section">
+                        <div class="form-section-title">MEDICAL INFORMATION</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Blood Type<span class="required">*</span></label>
+                                <select class="form-select" id="signup-blood" required>
+                                    <option value="">Select</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                    <option value="unknown">Don't know</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Height (cm)</label>
+                                <input type="number" class="form-input" id="signup-height" placeholder="170">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Allergies</label>
+                            <input type="text" class="form-input" id="signup-allergies" placeholder="Penicillin, Nuts, None...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Current Medications</label>
+                            <input type="text" class="form-input" id="signup-medications" placeholder="None, Aspirin, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Medical Conditions</label>
+                            <input type="text" class="form-input" id="signup-conditions" placeholder="Diabetes, Asthma, None...">
+                        </div>
+                    </div>
+
+                    <!-- EMERGENCY CONTACT -->
+                    <div class="form-section">
+                        <div class="form-section-title">EMERGENCY CONTACT</div>
+                        <div class="form-group">
+                            <label class="form-label">Contact Name<span class="required">*</span></label>
+                            <input type="text" class="form-input" id="signup-ec-name" placeholder="Priya Sharma" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Contact Phone<span class="required">*</span></label>
+                                <input type="tel" class="form-input" id="signup-ec-phone" placeholder="+91 98765 43210" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Relationship</label>
+                                <select class="form-select" id="signup-ec-relation">
+                                    <option value="">Select</option>
+                                    <option value="spouse">Spouse</option>
+                                    <option value="parent">Parent</option>
+                                    <option value="sibling">Sibling</option>
+                                    <option value="child">Child</option>
+                                    <option value="friend">Friend</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PREFERENCES -->
+                    <div class="form-section">
+                        <div class="form-section-title">PREFERENCES</div>
+                        <div class="form-toggle" onclick="toggleSwitch('toggle-donor')">
+                            <div>
+                                <div class="toggle-label">🩸 Blood Donor</div>
+                                <div class="toggle-sub">Willing to donate blood in emergencies</div>
+                            </div>
+                            <div class="toggle-switch" id="toggle-donor"></div>
+                        </div>
+                        <div class="form-toggle" onclick="toggleSwitch('toggle-helper')">
+                            <div>
+                                <div class="toggle-label">🦺 Register as Helper</div>
+                                <div class="toggle-sub">Be notified when someone nearby needs help</div>
+                            </div>
+                            <div class="toggle-switch" id="toggle-helper"></div>
+                        </div>
+                        <div class="form-toggle" onclick="toggleSwitch('toggle-organ')">
+                            <div>
+                                <div class="toggle-label">💚 Organ Donor</div>
+                                <div class="toggle-sub">Registered organ donor (optional)</div>
+                            </div>
+                            <div class="toggle-switch" id="toggle-organ"></div>
+                        </div>
+                    </div>
+
+                    <!-- PASSWORD -->
+                    <div class="form-section">
+                        <div class="form-section-title">SECURITY</div>
+                        <div class="form-group">
+                            <label class="form-label">Password<span class="required">*</span></label>
+                            <input type="password" class="form-input" id="signup-password" placeholder="Min 6 characters" required minlength="6" oninput="checkPasswordStrength(this.value)">
+                            <div class="password-strength">
+                                <div class="strength-bar" id="str-1"></div>
+                                <div class="strength-bar" id="str-2"></div>
+                                <div class="strength-bar" id="str-3"></div>
+                                <div class="strength-bar" id="str-4"></div>
+                            </div>
+                            <div class="strength-text" id="str-text"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Confirm Password<span class="required">*</span></label>
+                            <input type="password" class="form-input" id="signup-confirm" placeholder="Re-enter password" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="auth-submit" id="signup-btn">
+                        <div class="spinner"></div>
+                        <span class="btn-text">Create Account</span>
+                    </button>
+
+                    <div class="auth-divider">or continue with</div>
+
+                    <button type="button" class="google-btn" onclick="handleGoogleSignIn()" id="google-signup-btn">
+                        <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Continue with Google
+                    </button>
+
+                    <div class="auth-terms">
+                        By creating an account, you agree to our<br>
+                        <a href="#">Terms of Service</a> & <a href="#">Privacy Policy</a>
+                    </div>
+                </form>
+
+                <div class="auth-footer">
+                    Already have an account? <a onclick="switchTab('login')">Sign in</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Firebase SDKs (compat mode for simplicity — no bundler needed) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+    <script src="auth.js"></script>
+</body>
+</html>
